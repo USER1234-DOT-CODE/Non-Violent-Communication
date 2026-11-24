@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
@@ -25,8 +26,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <AgeModeProvider>
           <TopBar />
-          <main className="flex-1">{children}</main>
-          <BottomNav />
+          {/* Pages read the URL (useParams/usePathname), which Next 16 streams in after the static shell. */}
+          <Suspense fallback={<div className="p-6 text-center text-muted">Loading…</div>}>
+            <main className="flex-1">{children}</main>
+          </Suspense>
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
         </AgeModeProvider>
       </body>
     </html>

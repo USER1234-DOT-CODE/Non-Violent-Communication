@@ -42,7 +42,7 @@ export function CoachingPanel({ coaching, mode }: { coaching: Coaching; mode?: "
 export function SafetyPanel({ safety }: { safety: SafetyNotice }) {
   return (
     <div role="alert" className="rounded-2xl border-2 border-warn bg-warn-soft p-5">
-      <p className="font-extrabold">💛 Let's pause here</p>
+      <p className="font-extrabold">💛 Let&apos;s pause here</p>
       <p className="mt-1">{safety.message}</p>
       <ul className="mt-3 space-y-1 text-sm">
         {safety.resources.map((r) => (

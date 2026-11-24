@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { useStored, writeJSON } from "./local-store";
 
 /**
  * Age mode adapts wording and safety rules across the app.
@@ -11,33 +12,26 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 export type AgeMode = "kid" | "teen" | "adult";
 
 const STORAGE_KEY = "nvc.ageMode";
+const DEFAULT: AgeMode = "adult";
 
-type Ctx = { ageMode: AgeMode; setAgeMode: (m: AgeMode) => void };
-const AgeModeContext = createContext<Ctx>({ ageMode: "adult", setAgeMode: () => {} });
+function normalize(v: unknown): AgeMode {
+  return v === "kid" || v === "teen" || v === "adult" ? v : DEFAULT;
+}
 
+/** Keeps <html data-age> in sync so CSS can adapt (bigger text in kid mode). */
 export function AgeModeProvider({ children }: { children: ReactNode }) {
-  const [ageMode, setAgeModeState] = useState<AgeMode>("adult");
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as AgeMode | null;
-    if (saved === "kid" || saved === "teen" || saved === "adult") setAgeModeState(saved);
-  }, []);
-
+  const { ageMode } = useAgeMode();
   useEffect(() => {
     document.documentElement.dataset.age = ageMode;
   }, [ageMode]);
-
-  const setAgeMode = (m: AgeMode) => {
-    setAgeModeState(m);
-    window.localStorage.setItem(STORAGE_KEY, m);
-  };
-
-  return <AgeModeContext.Provider value={{ ageMode, setAgeMode }}>{children}</AgeModeContext.Provider>;
+  return <>{children}</>;
 }
 
 /** Read the current age mode in any client component. */
 export function useAgeMode() {
-  return useContext(AgeModeContext);
+  const ageMode = normalize(useStored<unknown>(STORAGE_KEY, DEFAULT));
+  const setAgeMode = (m: AgeMode) => writeJSON(STORAGE_KEY, m);
+  return { ageMode, setAgeMode };
 }
 
 /** Pick wording by age: pickByAge(ageMode, { kid: "...", adult: "..." }). teen falls back to adult. */

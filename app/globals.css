@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* Design tokens — calm, warm palette. Use these via Tailwind classes like
+   bg-surface, text-ink, text-muted, bg-primary, text-primary, border-line, bg-accent-soft. */
+:root {
+  --background: #fbf8f3;
+  --surface: #ffffff;
+  --surface-2: #f3eee6;
+  --ink: #1f2a2e;
+  --muted: #5b676b;
+  --line: #e4ddd2;
+  --primary: #1f7a6d;        /* teal: "connecting" */
+  --primary-ink: #ffffff;
+  --primary-soft: #dff1ed;
+  --accent: #e0703f;         /* warm coral: highlights, kids */
+  --accent-soft: #fbe6dc;
+  --warn: #b4492f;
+  --warn-soft: #f8e1da;
+  --good: #2f7d32;
+  --good-soft: #e1f1e1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111719;
+    --surface: #182124;
+    --surface-2: #1f2a2e;
+    --ink: #eef2f1;
+    --muted: #a3b0b2;
+    --line: #2c3a3e;
+    --primary: #4cc3b0;
+    --primary-ink: #0b1a17;
+    --primary-soft: #173a35;
+    --accent: #f09a6e;
+    --accent-soft: #3a241a;
+    --warn: #f0937a;
+    --warn-soft: #3a1f19;
+    --good: #7fcf83;
+    --good-soft: #1b3320;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --font-sans: var(--font-nunito);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--ink);
+  font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+/* Kid mode: bigger text and rounder everything. Set by <html data-age="kid">. */
+html[data-age="kid"] body {
+  font-size: 1.125rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

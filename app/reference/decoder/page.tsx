@@ -6,6 +6,7 @@ import { Button, Card, Page, PageHeader, ReadAloud } from "@/components/ui";
 import { useAgeMode, pickByAge } from "@/lib/age-mode";
 import { ALL_FEELINGS, FAUX_FEELINGS, feelingById, needById } from "@/lib/nvc-data";
 import { FAUX_KIDS } from "../data";
+import { tapClass } from "../memory";
 
 /** Turn "I feel Ignored!" into "ignored". */
 function normalize(raw: string) {
@@ -91,7 +92,7 @@ export default function DecoderPage() {
                   <Link
                     key={id}
                     href={`/reference/feelings#${id}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 bg-surface px-4 font-bold hover:bg-surface-2"
+                    className={`inline-flex ${tapClass(ageMode)} items-center gap-2 rounded-full border-2 bg-surface px-4 font-bold hover:bg-surface-2`}
                     style={{ borderColor: f.group.color }}
                   >
                     <span aria-hidden>{f.emoji}</span>
@@ -112,7 +113,7 @@ export default function DecoderPage() {
                   <Link
                     key={id}
                     href={`/reference/needs#${id}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-bold hover:bg-surface-2"
+                    className={`inline-flex ${tapClass(ageMode)} items-center gap-2 rounded-full border border-line bg-surface px-4 font-bold hover:bg-surface-2`}
                   >
                     <span aria-hidden>{n.group.emoji}</span>
                     {pickByAge(ageMode, { kid: n.kidWord, adult: n.word })}
@@ -131,7 +132,7 @@ export default function DecoderPage() {
                 adult: `“${plainFeeling.word}” is a feeling, not a judgment, so there is nothing to decode.`,
               })}
             </p>
-            <Link href={`/reference/feelings#${plainFeeling.id}`} className="mt-3 inline-flex min-h-11 items-center font-bold text-primary underline">
+            <Link href={`/reference/feelings#${plainFeeling.id}`} className={`mt-3 inline-flex ${tapClass(ageMode)} items-center font-bold text-primary underline`}>
               {pickByAge(ageMode, { kid: "See it on the Feelings page →", adult: "See it on the Feelings page →" })}
             </Link>
           </Card>
@@ -145,7 +146,7 @@ export default function DecoderPage() {
                 adult: `We don’t have “${word}” in the decoder yet. Try one of the common words above, or browse the feelings list.`,
               })}
             </p>
-            <Link href="/reference/feelings" className="mt-3 inline-flex min-h-11 items-center font-bold text-primary underline">
+            <Link href="/reference/feelings" className={`mt-3 inline-flex ${tapClass(ageMode)} items-center font-bold text-primary underline`}>
               {pickByAge(ageMode, { kid: "Look at the Feelings list →", adult: "Browse the Feelings list →" })}
             </Link>
           </Card>

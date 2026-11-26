@@ -22,7 +22,8 @@ export function gradeCard(id: string, correct: boolean) {
   const box = correct ? Math.min(prev.box + 1, INTERVAL_DAYS.length - 1) : 0;
   all[id] = {
     box,
-    due: addDays(dateKey(), INTERVAL_DAYS[box]),
+    // Missed cards are retried within the session, then come back tomorrow.
+    due: addDays(dateKey(), correct ? INTERVAL_DAYS[box] : 1),
     seen: prev.seen + 1,
     correct: prev.correct + (correct ? 1 : 0),
   };

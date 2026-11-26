@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button, Card, Page, PageHeader, Pill } from "@/components/ui";
 import { LESSON_PLANS, type LessonPlan } from "../data";
+import { PresentMode } from "./PresentMode";
 
 function printAllPlans() {
   document.querySelectorAll("details").forEach((d) => {
@@ -28,6 +31,15 @@ function PlanCard({ plan }: { plan: LessonPlan }) {
       </summary>
 
       <div className="space-y-6 border-t border-line p-5">
+        <div className="print:hidden">
+          <Link
+            href={`/grownups/lesson-plans?present=${plan.id}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 py-2 font-bold text-primary-ink hover:opacity-90"
+          >
+            Present this plan (projector view) →
+          </Link>
+        </div>
+
         <section>
           <h3 className="mb-1 font-extrabold">Objective</h3>
           <p className="text-muted">{plan.objective}</p>
@@ -88,15 +100,29 @@ function PlanCard({ plan }: { plan: LessonPlan }) {
   );
 }
 
-export default function LessonPlansPage() {
+function LessonPlansList() {
+  const params = useSearchParams();
+  const presentId = params.get("present");
+  const presented = presentId ? LESSON_PLANS.find((p) => p.id === presentId) : undefined;
+
+  if (presented) {
+    return <PresentMode plan={presented} />;
+  }
+
   return (
     <Page>
       <PageHeader
         title="Lesson plans"
         emoji="📋"
         back="/grownups"
-        subtitle="Two classroom plans, one for younger and one for older students. Open a plan to see the steps."
+        subtitle="Two classroom plans, one for younger and one for older students. Open a plan to see the steps, or present it on a projector."
       />
+
+      {presentId && (
+        <Card className="mb-4 border-warn bg-warn-soft print:hidden">
+          <p className="text-sm font-bold">We could not find a plan called “{presentId}”. Pick one below.</p>
+        </Card>
+      )}
 
       <div className="mb-4 print:hidden">
         <Button variant="secondary" onClick={printAllPlans}>
@@ -112,9 +138,18 @@ export default function LessonPlansPage() {
 
       <Card className="mt-6 print:hidden">
         <p className="text-sm text-muted">
-          Tip: the Print button opens every plan before printing, so the whole lesson lands on paper.
+          Tip: the Print button opens every plan before printing, so the whole lesson lands on paper. For a projector, use
+          “Present this plan”: one step per screen, large text, arrow keys to move, and a timer you start yourself.
         </p>
       </Card>
     </Page>
+  );
+}
+
+export default function LessonPlansPage() {
+  return (
+    <Suspense fallback={null}>
+      <LessonPlansList />
+    </Suspense>
   );
 }

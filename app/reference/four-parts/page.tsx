@@ -25,7 +25,8 @@ export default function FourPartsPage() {
           const note = FOUR_PARTS[c.id];
           const explain = pickByAge(ageMode, note.explain);
           return (
-            <Card key={c.id}>
+            <div key={c.id} id={`part-${c.id}`} className="scroll-mt-6">
+            <Card>
               <div className="flex items-start gap-3">
                 <span aria-hidden className="text-4xl leading-none">
                   {c.emoji}
@@ -55,6 +56,7 @@ export default function FourPartsPage() {
                 })}
               </div>
             </Card>
+            </div>
           );
         })}
       </div>

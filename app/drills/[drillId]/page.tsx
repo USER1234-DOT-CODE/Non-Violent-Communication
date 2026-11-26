@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CoachingPanel, SafetyPanel } from "@/components/coaching";
+import { Celebration } from "@/components/celebrate";
 import { Button, Card, Feedback, Page, PageHeader, ReadAloud } from "@/components/ui";
-import { useAgeMode } from "@/lib/age-mode";
+import { pickByAge, useAgeMode } from "@/lib/age-mode";
 import { COMPONENTS, type ComponentId } from "@/lib/nvc-data";
 import { useProgress } from "@/lib/progress";
 import type { ApiResult, FeedbackResult } from "@/lib/ai/schemas";
@@ -13,6 +14,8 @@ import { drillById } from "../data";
 
 type Tab = "free" | "steps";
 type Parts = Record<ComponentId, string>;
+type Ok = Extract<ApiResult<FeedbackResult>, { ok: true }>;
+type Problem = Extract<ApiResult<FeedbackResult>, { ok: false }>;
 
 const EMPTY_PARTS: Parts = { observation: "", feeling: "", need: "", request: "" };
 
@@ -34,6 +37,15 @@ function combineParts(p: Parts): string {
   return [first, second].filter(Boolean).join(" ");
 }
 
+/** Speaker button made big enough for kids (48px). ReadAloud itself is 36px. */
+function KidSpeak({ text, label }: { text: string; label: string }) {
+  return (
+    <div className="shrink-0 [&>button]:h-12 [&>button]:w-12 [&>button]:text-xl">
+      <ReadAloud text={text} label={label} />
+    </div>
+  );
+}
+
 export default function DrillPage() {
   const { drillId } = useParams<{ drillId: string }>();
   const drill = drillById(drillId);
@@ -44,14 +56,21 @@ export default function DrillPage() {
   const [free, setFree] = useState("");
   const [parts, setParts] = useState<Parts>(EMPTY_PARTS);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<ApiResult<FeedbackResult> | null>(null);
   const [showExample, setShowExample] = useState(false);
+  const [hintsShown, setHintsShown] = useState(0);
+  const [firstTry, setFirstTry] = useState<Ok | null>(null);
+  const [secondTry, setSecondTry] = useState<Ok | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const finish = useCallback(() => setCelebrate(false), []);
 
   // Kid mode starts on step by step. The learner can switch tabs at any time.
   const activeTab: Tab = tab ?? (ageMode === "kid" ? "steps" : "free");
   const combined = combineParts(parts);
   const attempt = activeTab === "free" ? free.trim() : combined.trim();
   const isKid = ageMode === "kid";
+  const stopped = problem?.error === "safety" && !!problem.safety;
+  const big = isKid ? "min-h-12! px-5 text-lg" : "";
 
   if (!drill) {
     return (
@@ -66,10 +85,11 @@ export default function DrillPage() {
 
   const setPart = (id: ComponentId, value: string) => setParts((prev) => ({ ...prev, [id]: value }));
 
+  /** First press gives the first coaching. Second press gives the second, and only then the drill is complete. */
   async function getCoaching() {
-    if (!drill || !attempt || busy) return;
+    if (!drill || !attempt || busy || secondTry) return;
     setBusy(true);
-    setResult(null);
+    setProblem(null);
     try {
       const res = await fetch("/api/feedback", {
         method: "POST",
@@ -81,23 +101,34 @@ export default function DrillPage() {
         }),
       });
       const json = (await res.json()) as ApiResult<FeedbackResult>;
-      setResult(json);
-      if (json.ok) markComplete(`drills/${drill.id}`);
+      if (!json.ok) {
+        setProblem(json);
+        return;
+      }
+      if (!firstTry) {
+        setFirstTry(json);
+      } else {
+        setSecondTry(json);
+        markComplete(`drills/${drill.id}`);
+        setCelebrate(true);
+      }
     } catch {
-      setResult({ ok: false, error: "Something went wrong getting coaching. Check your connection and try again." });
+      setProblem({ ok: false, error: "Something went wrong getting coaching. Check your connection and try again." });
     } finally {
       setBusy(false);
     }
   }
 
   const tabClass = (t: Tab) =>
-    `min-h-11 flex-1 rounded-xl px-3 font-bold transition ${
+    `${isKid ? "min-h-12" : "min-h-11"} flex-1 rounded-xl px-3 font-bold transition ${
       activeTab === t ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-ink"
     }`;
 
   const instructions = isKid
     ? "Read the sentence. Then rewrite it using four parts: what you saw, how you feel, what matters to you, and what you'd like."
     : "Rewrite the sentence as an honest, connecting one. Use what you saw, how you feel, what you need, and a clear request.";
+
+  const hintsLeft = drill.hints.length - hintsShown;
 
   return (
     <Page>
@@ -109,13 +140,13 @@ export default function DrillPage() {
             <p className="text-xs font-bold uppercase tracking-wide text-muted">Blaming sentence</p>
             <p className="mt-1 text-xl font-extrabold">“{drill.blame}”</p>
           </div>
-          <ReadAloud text={drill.blame} label="Read the sentence aloud" />
+          {isKid ? <KidSpeak text={drill.blame} label="Read the sentence aloud" /> : <ReadAloud text={drill.blame} label="Read the sentence aloud" />}
         </div>
         <p className="mt-3 text-sm text-muted">{drill.context}</p>
 
         <div className="mt-4 flex items-start justify-between gap-3 rounded-xl bg-surface-2 p-3 text-sm">
           <p>{instructions}</p>
-          {isKid && <ReadAloud text={instructions} label="Read the instructions aloud" />}
+          {isKid && <KidSpeak text={instructions} label="Read the instructions aloud" />}
         </div>
       </Card>
 
@@ -149,7 +180,7 @@ export default function DrillPage() {
                   <span className="font-bold text-ink">
                     {c.emoji} {isKid ? c.kidLabel : c.label}:
                   </span>{" "}
-                  {drill.hints[c.id]}
+                  {drill.partHints[c.id]}
                 </li>
               ))}
             </ul>
@@ -174,10 +205,10 @@ export default function DrillPage() {
                       aria-describedby={hintId}
                       className="min-h-11 w-full rounded-xl border border-line bg-surface p-3 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none"
                     />
-                    {isKid && <ReadAloud text={drill.hints[c.id]} label={`Read the hint for ${c.kidLabel} aloud`} />}
+                    {isKid && <KidSpeak text={drill.partHints[c.id]} label={`Read the hint for ${c.kidLabel} aloud`} />}
                   </div>
                   <p id={hintId} className="mt-1 text-sm text-muted">
-                    {drill.hints[c.id]}
+                    {drill.partHints[c.id]}
                   </p>
                 </div>
               );
@@ -191,17 +222,34 @@ export default function DrillPage() {
         )}
       </section>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        {result ? (
-          <Button variant="secondary" onClick={() => setResult(null)}>
-            Try again
+      {/* Hint ladder: one hint at a time, gentle to specific. */}
+      {!secondTry && (
+        <div className="mt-6">
+          {hintsShown > 0 && (
+            <ol className="mb-3 space-y-2" aria-live="polite">
+              {drill.hints.slice(0, hintsShown).map((h, i) => (
+                <li key={i} className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-3 text-sm">
+                  <span className="flex-1">
+                    <span className="font-bold">Hint {i + 1} of 3:</span> {h}
+                  </span>
+                  {isKid && <KidSpeak text={h} label={`Read hint ${i + 1} aloud`} />}
+                </li>
+              ))}
+            </ol>
+          )}
+          <Button variant="secondary" className={big} onClick={() => setHintsShown((n) => Math.min(n + 1, drill.hints.length))} disabled={hintsLeft <= 0}>
+            {hintsLeft <= 0 ? "All 3 hints shown" : hintsShown === 0 ? "Need a hint?" : "Need another hint?"}
           </Button>
-        ) : (
-          <Button onClick={getCoaching} disabled={!attempt || busy}>
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        {!stopped && !firstTry && (
+          <Button onClick={getCoaching} disabled={!attempt || busy} className={big}>
             {busy ? "Getting coaching…" : "Get coaching"}
           </Button>
         )}
-        <Button variant="ghost" onClick={() => setShowExample((v) => !v)} aria-expanded={showExample}>
+        <Button variant="ghost" className={big} onClick={() => setShowExample((v) => !v)} aria-expanded={showExample}>
           {showExample ? "Hide example answer" : "Show an example answer"}
         </Button>
       </div>
@@ -216,24 +264,93 @@ export default function DrillPage() {
         <div className="mt-4 rounded-xl border border-line bg-surface-2 p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-muted">One example answer</p>
           <p className="mt-1">{drill.example}</p>
-          {isKid && <ReadAloud text={drill.example} label="Read the example aloud" />}
+          {isKid && <KidSpeak text={drill.example} label="Read the example aloud" />}
         </div>
       )}
 
-      {result && !result.ok && result.error === "safety" && result.safety && <SafetyPanel safety={result.safety} />}
+      {stopped && problem?.safety && <SafetyPanel safety={problem.safety} />}
 
-      {result && !result.ok && !(result.error === "safety" && result.safety) && (
+      {problem && !stopped && (
         <Feedback tone="warn" title="Coaching isn't available right now.">
-          <p role="alert">{result.error}</p>
+          <p role="alert">{problem.error}</p>
         </Feedback>
       )}
 
-      {result && result.ok && (
-        <div>
-          {result.mode === "demo" && <p className="mt-4 text-sm text-muted">Demo coach: add an API key to get real AI feedback.</p>}
-          <CoachingPanel coaching={result.data.coaching} mode={result.mode} />
-        </div>
+      {firstTry && (
+        <section className="mt-6" aria-label="Your first try">
+          <h2 className="mb-2 font-extrabold">Your first try</h2>
+          {firstTry.mode === "demo" && <p className="mb-2 text-sm text-muted">Demo coach: add an API key to get real AI feedback.</p>}
+          <CoachingPanel coaching={firstTry.data.coaching} mode={firstTry.mode} />
+        </section>
       )}
+
+      {firstTry && !secondTry && (
+        <Card className="mt-6 border-primary">
+          <p className="font-extrabold">Want to try once more with that in mind?</p>
+          <p className="mt-1 text-sm text-muted">Your words are still in the boxes above, so you can change them.</p>
+          <Button onClick={getCoaching} disabled={!attempt || busy} className={`mt-4 ${big}`}>
+            {busy ? "Checking your new try…" : "Check my new try"}
+          </Button>
+        </Card>
+      )}
+
+      {firstTry && secondTry && (
+        <section className="mt-6" aria-label="Your second try">
+          <Card>
+            <p className="font-extrabold">What changed</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {COMPONENTS.map((c) => {
+                const before = firstTry.data.coaching[c.id].present;
+                const now = secondTry.data.coaching[c.id].present;
+                const name = isKid ? c.kidLabel : c.label;
+                if (now && !before)
+                  return (
+                    <li key={c.id}>
+                      <span aria-hidden>✅ </span>
+                      <span className="font-bold">
+                        {c.emoji} {name}:
+                      </span>{" "}
+                      Added on your second try.
+                    </li>
+                  );
+                if (now)
+                  return (
+                    <li key={c.id}>
+                      <span aria-hidden>✅ </span>
+                      <span className="font-bold">
+                        {c.emoji} {name}:
+                      </span>{" "}
+                      Still there.
+                    </li>
+                  );
+                return (
+                  <li key={c.id}>
+                    <span aria-hidden>➕ </span>
+                    <span className="font-bold">
+                      {c.emoji} {name}:
+                    </span>{" "}
+                    Still missing. {secondTry.data.coaching[c.id].note}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+          <h2 className="mb-2 mt-6 font-extrabold">Your second try</h2>
+          {secondTry.mode === "demo" && <p className="mb-2 text-sm text-muted">Demo coach: add an API key to get real AI feedback.</p>}
+          <CoachingPanel coaching={secondTry.data.coaching} mode={secondTry.mode} />
+        </section>
+      )}
+
+      <Celebration
+        show={celebrate}
+        onClose={finish}
+        nextHref="/drills"
+        nextLabel="More drills"
+        message={pickByAge(ageMode, {
+          kid: "You tried again, and your words got stronger!",
+          adult: "Two tries is how the skill builds. Nice work.",
+        })}
+      />
     </Page>
   );
 }

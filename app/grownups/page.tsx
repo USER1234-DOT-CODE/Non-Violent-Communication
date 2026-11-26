@@ -13,13 +13,25 @@ export default function GrownupsPage() {
           href="/grownups/lesson-plans"
           emoji="📋"
           title="Lesson plans"
-          description="Two classroom plans with timings, materials, and discussion questions."
+          description="Two classroom plans with timings, materials, and discussion questions. Present any plan on a projector."
+        />
+        <LinkCard
+          href="/grownups/casel"
+          emoji="🧭"
+          title="CASEL alignment"
+          description="How each kind of Heartwise activity maps to the five social and emotional learning competencies."
+        />
+        <LinkCard
+          href="/grownups/pilot"
+          emoji="🔬"
+          title="How we’ll know it works"
+          description="A four-week pilot plan: measures, expected effects and evidence tiers. A plan, not results."
         />
         <LinkCard
           href="/grownups/family"
           emoji="🏠"
           title="Family activities"
-          description="A dinner check-in and a replay & redo, with tips for when kids don’t want to talk."
+          description="A dinner check-in, a replay & redo, tips for reluctant talkers, and teens & privacy."
         />
         <LinkCard
           href="/grownups/progress"

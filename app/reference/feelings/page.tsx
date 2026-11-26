@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader, Page, ReadAloud } from "@/components/ui";
 import { useAgeMode, pickByAge, type AgeMode } from "@/lib/age-mode";
-import { FEELING_GROUPS, type Feeling, type FeelingGroup } from "@/lib/nvc-data";
+import { FEELING_GROUPS, needById, type Feeling, type FeelingGroup } from "@/lib/nvc-data";
+import { FEELING_NEEDS } from "../data";
+import { FavoriteStar } from "../favorite-star";
+import { tapClass, useReferenceMemory } from "../memory";
 
 type Kind = FeelingGroup["kind"];
 
@@ -15,6 +18,8 @@ const TABS: { kind: Kind; adult: string; kid: string }[] = [
 
 export default function FeelingsPage() {
   const { ageMode } = useAgeMode();
+  const memory = useReferenceMemory();
+  const tap = tapClass(ageMode);
   const [kind, setKind] = useState<Kind>("met");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -38,6 +43,12 @@ export default function FeelingsPage() {
   const chooseTab = (k: Kind) => {
     setKind(k);
     setSelectedId(null);
+  };
+
+  const choose = (id: string) => {
+    const open = selectedId !== id;
+    setSelectedId(open ? id : null);
+    if (open) memory.noteRecent(`feeling:${id}`);
   };
 
   return (
@@ -64,7 +75,7 @@ export default function FeelingsPage() {
               aria-selected={active}
               aria-controls="feelings-panel"
               onClick={() => chooseTab(t.kind)}
-              className={`min-h-11 rounded-xl px-3 py-2 font-bold transition ${
+              className={`${tap} rounded-xl px-3 py-2 font-bold transition ${
                 active ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"
               }`}
             >
@@ -94,8 +105,8 @@ export default function FeelingsPage() {
                     id={`feeling-${f.id}`}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setSelectedId(on ? null : f.id)}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 py-2 font-bold transition ${
+                    onClick={() => choose(f.id)}
+                    className={`inline-flex ${tap} items-center gap-2 rounded-full border-2 px-4 py-2 font-bold transition ${
                       on ? "bg-surface-2 text-ink" : "bg-surface text-ink hover:bg-surface-2"
                     }`}
                     style={{ borderColor: g.color }}
@@ -108,7 +119,13 @@ export default function FeelingsPage() {
             </div>
             {selected && selected.group.id === g.id && (
               <div aria-live="polite">
-                <FeelingDetail feeling={selected.feeling} group={g} ageMode={ageMode} />
+                <FeelingDetail
+                  feeling={selected.feeling}
+                  group={g}
+                  ageMode={ageMode}
+                  isFavorite={memory.isFavorite(`feeling:${selected.feeling.id}`)}
+                  onToggleFavorite={() => memory.toggleFavorite(`feeling:${selected.feeling.id}`)}
+                />
               </div>
             )}
           </section>
@@ -118,10 +135,30 @@ export default function FeelingsPage() {
   );
 }
 
-function FeelingDetail({ feeling, group, ageMode }: { feeling: Feeling; group: FeelingGroup; ageMode: AgeMode }) {
+function FeelingDetail({
+  feeling,
+  group,
+  ageMode,
+  isFavorite,
+  onToggleFavorite,
+}: {
+  feeling: Feeling;
+  group: FeelingGroup;
+  ageMode: AgeMode;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+}) {
   const main = pickByAge(ageMode, { kid: feeling.kidWord, adult: feeling.word });
   const other = pickByAge(ageMode, { kid: feeling.word, adult: feeling.kidWord });
   const sentence = `I feel ${main} because I need…`;
+  const explain = pickByAge(ageMode, {
+    kid:
+      group.kind === "met"
+        ? "This feeling comes when things are going well."
+        : "This feeling comes when something you need is missing.",
+    adult: group.kind === "met" ? "Often shows up when needs are met." : "Often shows up when needs are not met.",
+  });
+  const needIds = FEELING_NEEDS[feeling.id] ?? [];
 
   return (
     <div className="mt-4 rounded-xl bg-surface-2 p-4">
@@ -141,12 +178,43 @@ function FeelingDetail({ feeling, group, ageMode }: { feeling: Feeling; group: F
             {pickByAge(ageMode, { kid: group.kidLabel, adult: group.label })}
           </p>
         </div>
-        <ReadAloud text={sentence} label="Read the example aloud" />
+        <FavoriteStar
+          on={isFavorite}
+          onToggle={onToggleFavorite}
+          name={main}
+          tap={tapClass(ageMode)}
+        />
       </div>
-      <p className="mt-4 rounded-lg bg-surface p-3 text-lg">{sentence}</p>
-      <Link href="/reference/needs" className="mt-3 inline-flex min-h-11 items-center font-bold text-primary underline">
-        {pickByAge(ageMode, { kid: "Which needs? See the needs →", adult: "Which needs? See the needs →" })}
-      </Link>
+
+      <div className="mt-3 flex items-start justify-between gap-2">
+        <p>{explain}</p>
+        <ReadAloud text={`${main}. ${explain} ${sentence}`} label="Read the explanation aloud" />
+      </div>
+      <p className="mt-3 rounded-lg bg-surface p-3 text-lg">{sentence}</p>
+
+      {needIds.length > 0 && (
+        <>
+          <p className="mb-2 mt-4 text-sm font-bold text-muted">
+            {pickByAge(ageMode, { kid: "Things that might be behind it", adult: "Needs that may be underneath" })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {needIds.map((id) => {
+              const n = needById(id);
+              if (!n) return null;
+              return (
+                <Link
+                  key={id}
+                  href={`/reference/needs#${id}`}
+                  className={`inline-flex ${tapClass(ageMode)} items-center gap-2 rounded-full border border-line bg-surface px-4 font-bold hover:bg-surface-2`}
+                >
+                  <span aria-hidden>{n.group.emoji}</span>
+                  {pickByAge(ageMode, { kid: n.kidWord, adult: n.word })}
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

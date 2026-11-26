@@ -12,6 +12,8 @@ export type Mission = {
   emoji: string;
   title: Bilingual;
   instructions: Bilingual;
+  /** The "I will ___" part of a plan. Prefilled for the learner, who can edit it. */
+  planAction: Bilingual;
   why: string;
 };
 
@@ -28,6 +30,10 @@ export const MISSIONS: Mission[] = [
       adult:
         "Today, make one statement that describes only what you observed, the kind of thing a camera could record. Leave out judgment words like 'always', 'never', 'lazy', or 'rude'.",
     },
+    planAction: {
+      kid: "say one thing I see or hear, like a camera",
+      adult: "make one statement that only describes what I observed",
+    },
     why: "Facts without judgment are easier for people to hear. When someone doesn't feel blamed, they are more likely to listen and talk back.",
   },
   {
@@ -42,9 +48,92 @@ export const MISSIONS: Mission[] = [
       adult:
         "Once today, notice someone and guess silently what they might be feeling and needing. You don't have to say it out loud. Afterward, notice how close you were.",
     },
+    planAction: {
+      kid: "guess how someone feels and what they need",
+      adult: "guess silently what someone is feeling and needing",
+    },
     why: "Guessing gets you curious about what is going on inside other people. Over time, that curiosity turns into understanding.",
   },
+  {
+    id: "self-kindness",
+    emoji: "🌿",
+    title: {
+      kid: "Kind words for me",
+      adult: "Self-kindness: on a hard moment, say one kind thing to yourself",
+    },
+    instructions: {
+      kid: "On a hard moment, say one kind thing to yourself, like 'that was hard, and I'm still okay.'",
+      adult:
+        "On a hard moment, name the feeling, then say one thing to yourself the way you would to a friend having a rough day.",
+    },
+    planAction: {
+      kid: "say one kind thing to myself",
+      adult: "name the feeling and say one kind thing to myself",
+    },
+    why: "Being kind to yourself after a hard moment makes it easier to try again, instead of giving up.",
+  },
+  {
+    id: "thank-you",
+    emoji: "💛",
+    title: {
+      kid: "A thank you that lands",
+      adult: "Thank you that lands: name what someone did and what it meant to you",
+    },
+    instructions: {
+      kid: "Tell someone what they did, and how it helped you feel. Keep it true, and keep it short.",
+      adult:
+        "Name what someone specifically did, how it affected you, and which need it met. Then say thank you.",
+    },
+    planAction: {
+      kid: "say thank you and tell what it helped me with",
+      adult: "say thank you and name what it meant to me",
+    },
+    why: "A thank you that names the specific thing someone did feels real. It tells people what to keep doing.",
+  },
 ];
+
+/** Quick picks for "When ___" in a plan. Learners can also type their own moment. */
+export const PLAN_MOMENTS: { kid: string[]; adult: string[] } = {
+  kid: ["at dinner", "after school", "at bedtime", "at recess"],
+  adult: ["at dinner", "after school", "in my next meeting", "on my commute"],
+};
+
+/* ---------- Journal prompts ---------- */
+
+export type JournalPrompt = { id: string; text: Bilingual };
+
+/** Rotates: each saved page moves on to the next prompt. Learners can also tap "Another prompt". */
+export const JOURNAL_PROMPTS: JournalPrompt[] = [
+  {
+    id: "hard",
+    text: {
+      kid: "Tell about something hard that happened. What was the hardest part?",
+      adult: "Think of something hard that happened recently. What made it hard, and what did you feel?",
+    },
+  },
+  {
+    id: "need-met",
+    text: {
+      kid: "Think of a time you felt cared for. What did you need, and who helped?",
+      adult: "Describe a moment when one of your needs was met. What was the need, and what made it possible?",
+    },
+  },
+  {
+    id: "someone-else",
+    text: {
+      kid: "Think about someone else today. What might they have felt?",
+      adult: "Think of someone you spent time with today. What might they have been feeling and needing?",
+    },
+  },
+];
+
+export const JOURNAL_INTRO: Bilingual = {
+  kid: "Hard days belong here too. Write what is true.",
+  adult: "Hard days belong here too. Write what is true, even when it is uncomfortable.",
+};
+
+/** Shown under the kid "What happened?" question. */
+export const KID_WRITE_OPTIONS = "Tell a grown-up, or type a few words.";
 
 /* ---------- Guided audio sessions ---------- */
 

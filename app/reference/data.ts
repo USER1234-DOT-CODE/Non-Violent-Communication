@@ -146,3 +146,36 @@ export const FOUR_PARTS: Record<ComponentId, PartNote> = {
     ],
   },
 };
+
+/* ---------- Feelings to the needs often underneath (need ids from lib/nvc-data.ts) ---------- */
+
+export const FEELING_NEEDS: Record<string, string[]> = {
+  calm: ["rest", "ease"],
+  relieved: ["ease", "security"],
+  content: ["belonging", "ease"],
+  happy: ["fun", "belonging"],
+  grateful: ["contribution", "belonging"],
+  excited: ["fun", "learning"],
+  sad: ["belonging", "understanding"],
+  lonely: ["belonging", "understanding"],
+  disappointed: ["predictability", "respect"],
+  worried: ["security", "predictability"],
+  nervous: ["security", "predictability"],
+  overwhelmed: ["rest", "ease"],
+  frustrated: ["choice", "ease"],
+  annoyed: ["respect", "understanding"],
+  angry: ["respect", "choice"],
+};
+
+/* ---------- Pocket card: the feelings and request starters printed on the card ---------- */
+
+/** Six feelings that show up when needs are met, six when they are not. Ids from lib/nvc-data.ts. */
+export const POCKET_MET = ["happy", "calm", "grateful", "excited", "content", "relieved"];
+export const POCKET_UNMET = ["sad", "lonely", "worried", "frustrated", "overwhelmed", "angry"];
+
+/** Three ways to start a request. Each is a starter the reader can finish. */
+export const POCKET_REQUESTS: Bilingual[] = [
+  { adult: "Would you be willing to…?", kid: "Would you…?" },
+  { adult: "Could we try…?", kid: "Could you try…?" },
+  { adult: "Would you tell me what you heard me say?", kid: "Can you tell me what you heard?" },
+];

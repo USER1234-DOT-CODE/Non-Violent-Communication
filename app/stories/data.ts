@@ -5,6 +5,9 @@
  * - A node is one moment: a character speaks (optionally after a narration line).
  * - A node with `choices` is a decision point. The player picks what THEY say.
  *   The `label` is the player's line; `next` is the node that reacts to it.
+ * - A decision point also has `predict`: before choosing, the player can guess
+ *   how the character feels (3 chips). After choosing, we reveal what the
+ *   character actually felt and needed. Predicting first is optional.
  * - A node with `ending` finishes the story.
  * - Each story has 3 decision points on the main paths.
  *
@@ -22,6 +25,13 @@ export type StoryChoice = {
   next: string; // id of the node that reacts
 };
 
+/** The predict-then-reveal moment on a decision point. */
+export type Predict = {
+  chips: [string, string, string]; // three feeling words; exactly one is `felt`
+  felt: string; // what the character actually felt right now (one of `chips`)
+  needed: string; // what the character needed, in plain words
+};
+
 export type StoryEnding = {
   title: string;
   reflection: string;
@@ -33,6 +43,7 @@ export type StoryNode = {
   text: string;
   narration?: string;
   choices?: StoryChoice[];
+  predict?: Predict; // required on every node that has `choices`
   ending?: StoryEnding;
 };
 
@@ -59,6 +70,7 @@ const playground: Story = {
       emoji: "👧",
       narration: "It's recess. Priya has the only red ball, and she's holding it tight. Sam walks over, hoping for a turn.",
       text: "Mine! I got it first. Go find your own ball.",
+      predict: { chips: ["Silly", "Worried", "Bored"], felt: "Worried", needed: "to feel safe about her ball and to stay in charge of it" },
       choices: [
         {
           label: "You're so selfish! You never share anything!",
@@ -86,6 +98,7 @@ const playground: Story = {
       emoji: "👧",
       narration: "Her cheeks go red. She tucks the ball under her arm.",
       text: "Well, YOU'RE mean! Now I'm definitely not sharing.",
+      predict: { chips: ["Hurt", "Proud", "Relaxed"], felt: "Hurt", needed: "to be treated kindly and to be heard" },
       choices: [
         {
           label: "Everybody says you're bossy. No wonder nobody wants to play with you.",
@@ -113,6 +126,7 @@ const playground: Story = {
       emoji: "👧",
       narration: "Sam shrugs and starts to walk off. Priya kicks the ball alone, but nobody is there to kick it back.",
       text: "...Wait, you're just leaving?",
+      predict: { chips: ["Relieved", "Lonely", "Excited"], felt: "Lonely", needed: "company, and to know Sam still wants to play with her" },
       choices: [
         {
           label: "You never want to play anyway!",
@@ -140,6 +154,7 @@ const playground: Story = {
       emoji: "👧",
       narration: "Priya blinks and looks at the ball, then at you.",
       text: "Five kicks? How do I know you won't run off with it?",
+      predict: { chips: ["Unsure", "Annoyed", "Excited"], felt: "Unsure", needed: "to know she won't lose her ball, and to be treated fairly" },
       choices: [
         {
           label: "Good question. I'll kick it back every time. I just really want to play too. Deal?",
@@ -167,6 +182,7 @@ const playground: Story = {
       emoji: "👧",
       narration: "Two kids nearby have stopped to watch.",
       text: "Ugh, you're the worst. Stop talking to me!",
+      predict: { chips: ["Upset", "Confident", "Curious"], felt: "Upset", needed: "space to calm down, and to feel respected" },
       choices: [
         {
           label: "Fine! I'm not your friend anymore.",
@@ -194,6 +210,7 @@ const playground: Story = {
       emoji: "👧",
       narration: "Priya looks at the ball, then at you. She's still a little grumpy, but she's listening.",
       text: "Okay... but you have to give it back when I say.",
+      predict: { chips: ["Grumpy", "Hopeful", "Scared"], felt: "Grumpy", needed: "a fair deal she can trust, with a say in when the switch happens" },
       choices: [
         {
           label: "Deal. Want me to count the kicks out loud, so we both know when to switch?",
@@ -287,6 +304,7 @@ const dinnerPhone: Story = {
       emoji: "🧑",
       narration: "Dinner is on the table. Alex's phone buzzes, then buzzes again. Alex hasn't looked up since you sat down.",
       text: "Hm? Yeah, I'm listening. One sec.",
+      predict: { chips: ["Relaxed", "Torn", "Excited"], felt: "Torn", needed: "to stay connected with friends and not miss out" },
       choices: [
         {
           label: "You're always on that thing. You don't even care about this family.",
@@ -314,6 +332,7 @@ const dinnerPhone: Story = {
       emoji: "🧑",
       narration: "Alex's jaw tightens. The screen lights up again.",
       text: "Oh my god, here we go. You literally always do this.",
+      predict: { chips: ["Defensive", "Grateful", "Sleepy"], felt: "Defensive", needed: "to feel trusted and not judged" },
       choices: [
         {
           label: "Don't roll your eyes at me. You're being disrespectful.",
@@ -341,6 +360,7 @@ const dinnerPhone: Story = {
       emoji: "🧑",
       narration: "You go quiet. Alex thumbs out a reply and smiles at the screen.",
       text: "Cool. Can I be excused?",
+      predict: { chips: ["Relieved", "Hurt", "Proud"], felt: "Relieved", needed: "to get out of the tension and not be stuck in a fight" },
       choices: [
         {
           label: "Sure, go. You're never around anyway.",
@@ -368,6 +388,7 @@ const dinnerPhone: Story = {
       emoji: "🧑",
       narration: "Alex looks up for half a second, then back down.",
       text: "Ugh, okay. It's just a group chat. Everyone's waiting on me.",
+      predict: { chips: ["Pressured", "Calm", "Excited"], felt: "Pressured", needed: "to not let friends down and to be seen as reliable" },
       choices: [
         {
           label: "I get that your friends matter. Can you tell me what's going on, and then we eat together for ten minutes?",
@@ -395,6 +416,7 @@ const dinnerPhone: Story = {
       emoji: "🧑",
       narration: "Alex pushes back from the table. The chair scrapes.",
       text: "I'm not a little kid! You don't get to decide everything about my life.",
+      predict: { chips: ["Angry", "Grateful", "Bored"], felt: "Angry", needed: "independence and a real say in their own life" },
       choices: [
         {
           label: "As long as you live under my roof, you follow my rules.",
@@ -422,6 +444,7 @@ const dinnerPhone: Story = {
       emoji: "🧑",
       narration: "Alex hesitates, then sets the phone face down. For now.",
       text: "Okay. Dinner's a little boring, though.",
+      predict: { chips: ["Awkward", "Playful", "Furious"], felt: "Awkward", needed: "to feel that talking will be worth it, and not to be lectured" },
       choices: [
         {
           label: "I hear you. Tell me one good thing from today, and one hard thing?",

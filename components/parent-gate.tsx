@@ -19,11 +19,18 @@ function makeQuestion() {
   return { text: `${WORDS[a]} times ${WORDS[b]}`, answer: a * b };
 }
 
-export function ParentGate({ open, onPass, onCancel, reason }: { open: boolean; onPass: () => void; onCancel: () => void; reason?: string }) {
+type GateProps = { open: boolean; onPass: () => void; onCancel: () => void; reason?: string };
+
+export function ParentGate(props: GateProps) {
+  // The random question is only made once the gate opens (never during pre-rendering).
+  if (!props.open) return null;
+  return <GateDialog {...props} />;
+}
+
+function GateDialog({ onPass, onCancel, reason }: GateProps) {
   const [q, setQ] = useState(makeQuestion);
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(false);
-  if (!open) return null;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

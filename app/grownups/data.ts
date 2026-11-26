@@ -209,70 +209,28 @@ export const FAMILY_ACTIVITIES: FamilyActivity[] = [
   },
 ];
 
-export type LicenseTier = {
-  id: string;
-  name: string;
-  emoji: string;
-  forWho: string;
-  included: string[];
+
+/** "Teens & privacy" on the family page. Plain facts about this prototype only. */
+export const TEEN_PRIVACY = {
+  intro:
+    "Teens and parents both tend to dislike hidden monitoring, so here is exactly what this prototype does and does not do. Nothing here is hidden.",
+  canSee: [
+    "Progress for activities completed on the device being used. It lives in that device's browser storage, and the Progress page shows it.",
+    "Anyone who opens the app on that device can see that device's progress page, so use a device you both agree on.",
+    "The settings and age mode chosen on that device.",
+  ],
+  cannotSee: [
+    "Anything on another device. Progress never leaves the device, so a parent cannot check a teen's phone from their own.",
+    "Any account, dashboard, alert or activity report. This prototype has no parent accounts.",
+    "Stored messages. AI practice sends what is typed to the app's own server to get a reply. That server route does not save it.",
+  ],
+  honest:
+    "One thing does leave the device: when a teen uses AI practice, the messages go to the app's server so an AI model can reply. Tell your teen this plainly, and do not use the practice chat as a window into their life.",
+  script: [
+    "“I want to talk about the Heartwise app. I’m not going to read your messages or track what you do.”",
+    "“Progress stays on the device you use. I can see that page only if I open it on your device, and I won’t do that without asking you first.”",
+    "“What would feel fair to you? For example, we could agree on a time to practice together, or on which things stay private.”",
+    "“If something ever worries me for your safety, I’ll tell you first what I’m worried about and what I plan to do.”",
+    "Listen to the answer, and write down what you agreed. Revisit it in a month.",
+  ],
 };
-
-export const LICENSE_TIERS: LicenseTier[] = [
-  {
-    id: "family",
-    name: "Family",
-    emoji: "🏡",
-    forWho: "Parents and caregivers who want to practice NVC at home.",
-    included: [
-      "Full app for one household",
-      "Family activities: dinner check-in and replay & redo",
-      "Kid mode with picture-first activities",
-      "Progress that stays on your device",
-    ],
-  },
-  {
-    id: "classroom",
-    name: "Classroom",
-    emoji: "🧑‍🏫",
-    forWho: "A teacher or counselor working with one class or group.",
-    included: [
-      "Teacher lesson plans with timings, materials, and discussion questions",
-      "Printable classroom materials",
-      "Classroom mode (planned)",
-      "A simple setup guide for your class",
-    ],
-  },
-  {
-    id: "school-district",
-    name: "School / District",
-    emoji: "🏫",
-    forWho: "Schools and districts rolling out social-emotional learning across grades.",
-    included: [
-      "Everything in Classroom, for every class in the school or district",
-      "Admin dashboard (planned)",
-      "Staff training sessions",
-      "Guidance for parent nights and family take-home materials",
-    ],
-  },
-  {
-    id: "organization",
-    name: "Organization",
-    emoji: "🏢",
-    forWho: "Workplaces, counseling practices, and community groups.",
-    included: [
-      "Staff or team training sessions",
-      "Admin dashboard (planned)",
-      "Guidance on using Heartwise in team and group settings",
-      "Heartwise is a learning tool, not a substitute for therapy or clinical care",
-    ],
-  },
-];
-
-export const PRIVACY_COMMITMENTS: string[] = [
-  "Designed with children’s privacy laws, such as COPPA, in mind. This is a design goal, not a legal certification.",
-  "No ads, ever.",
-  "We do not sell personal data.",
-  "On-device by default: progress and personal notes stay on the device that made them.",
-  "No accounts are needed to try the app.",
-  "The AI practice partner is turned off for children under 13.",
-];

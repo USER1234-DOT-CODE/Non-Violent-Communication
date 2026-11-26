@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button, Card, Feedback, Page, PageHeader, Pill } from "@/components/ui";
-import { LICENSE_TIERS, PRIVACY_COMMITMENTS } from "../data";
+import { LICENSE_TIERS, PRIVACY_COMMITMENTS } from "./data";
 
 const inputClass =
   "mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted focus:border-primary focus:outline-none";
@@ -22,14 +22,14 @@ export default function LicensingPage() {
         title="Bring Heartwise to your school or organization"
         emoji="🏫"
         back="/grownups"
-        subtitle="Choose the license that fits who you are supporting. Contact us for pricing."
+        subtitle="Core practice is free for families and teachers. Schools and organizations contact us for pricing."
       />
 
       <section aria-labelledby="tiers-heading" className="space-y-4">
         <h2 id="tiers-heading" className="text-lg font-extrabold">
-          License tiers
+          Choose your setting
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
           {LICENSE_TIERS.map((t) => (
             <Card key={t.id} className="flex flex-col">
               <h3 className="flex items-center gap-2 text-lg font-extrabold">
@@ -44,11 +44,23 @@ export default function LicensingPage() {
                 ))}
               </ul>
               <div className="mt-auto pt-4">
-                <Pill tone="primary">Contact us for pricing</Pill>
+                <Pill tone={t.id === "free" ? "good" : "primary"}>{t.cta}</Pill>
               </div>
             </Card>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="school-use-heading" className="mt-10">
+        <h2 id="school-use-heading" className="mb-3 text-lg font-extrabold">
+          Schools: a defined use from the start
+        </h2>
+        <Card>
+          <p className="text-sm">
+            Heartwise fits a defined slot, such as a 10-minute advisory block a few times a week. Setup is meant to take minutes.
+            Agree on that purpose before you buy: licenses bought without a use case often go unused.
+          </p>
+        </Card>
       </section>
 
       <section aria-labelledby="privacy-heading" className="mt-10">
@@ -69,7 +81,7 @@ export default function LicensingPage() {
           Tell us about your needs
         </h2>
         <p className="mb-3 rounded-xl bg-warn-soft p-3 text-sm font-bold">
-          Prototype placeholder: this form does not send anything yet.
+          Prototype placeholder: this form sends nothing. Submitting only shows a message on this screen.
         </p>
 
         <Card>
@@ -90,7 +102,7 @@ export default function LicensingPage() {
               <label htmlFor="inq-role" className="block font-bold">
                 Your role
               </label>
-              <input id="inq-role" name="role" type="text" placeholder="For example: teacher, parent, counselor" className={inputClass} />
+              <input id="inq-role" name="role" type="text" placeholder="For example: teacher, parent, counselor, clinic lead" className={inputClass} />
             </div>
             <div>
               <label htmlFor="inq-size" className="block font-bold">

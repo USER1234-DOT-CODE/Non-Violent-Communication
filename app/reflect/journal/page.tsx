@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import { Celebration } from "@/components/celebrate";
 import { Button, Card, Page, PageHeader, ReadAloud, SectionTitle } from "@/components/ui";
 import { FEELING_GROUPS, NEED_GROUPS, feelingById, needById } from "@/lib/nvc-data";
 import { pickByAge, useAgeMode, type AgeMode } from "@/lib/age-mode";
 import { markComplete, useLocalState, useProgress } from "@/lib/progress";
+import { JOURNAL_INTRO, JOURNAL_PROMPTS, KID_WRITE_OPTIONS } from "../data";
 
 type Entry = {
   id: string;
@@ -19,10 +21,17 @@ type Entry = {
 
 const ACTIVITY_ID = "reflect/journal";
 
+/** The big emoji faces kids can tap. Each one is a normal feeling id, so it stays in sync with the chips. */
+const KID_FACE_IDS = ["happy", "calm", "excited", "sad", "lonely", "worried", "frustrated", "angry"];
+
 export default function JournalPage() {
   const { ageMode } = useAgeMode();
   const { isDone } = useProgress();
   const [entries, saveEntries] = useLocalState("journal", [] as Entry[]);
+  // Rotating prompt: each saved page (or "Another prompt") moves to the next one. No counters.
+  const [promptIdx, savePromptIdx] = useLocalState("journal-prompt", 0);
+  const promptPos = Math.abs(promptIdx) % JOURNAL_PROMPTS.length;
+  const promptText = pickByAge(ageMode, JOURNAL_PROMPTS[promptPos].text);
 
   const [happened, setHappened] = useState("");
   const [feelingIds, setFeelingIds] = useState<string[]>([]);
@@ -31,7 +40,11 @@ export default function JournalPage() {
   const [needText, setNeedText] = useState("");
   const [ask, setAsk] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [savedNote, setSavedNote] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+  const closeCelebrate = useCallback(() => setCelebrate(false), []);
+
+  const big = ageMode === "kid";
+  const buttonTap = big ? "min-h-12!" : undefined;
 
   const sorted = useMemo(() => [...entries].sort((a, b) => b.date.localeCompare(a.date)), [entries]);
 
@@ -65,13 +78,14 @@ export default function JournalPage() {
     };
     saveEntries([entry, ...entries]);
     if (!isDone(ACTIVITY_ID)) markComplete(ACTIVITY_ID);
+    savePromptIdx(promptPos + 1);
     setHappened("");
     setFeelingIds([]);
     setFeelingText("");
     setNeedIds([]);
     setNeedText("");
     setAsk("");
-    setSavedNote(true);
+    setCelebrate(true);
   }
 
   function remove(id: string) {
@@ -115,6 +129,20 @@ export default function JournalPage() {
       />
 
       <Card>
+        <section aria-label={pickByAge(ageMode, { kid: "Today's question", adult: "Prompt" })} className="mb-5 rounded-xl bg-accent-soft p-4">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-wide text-muted">
+              {pickByAge(ageMode, { kid: "Today's question", adult: "Prompt" })}
+            </p>
+            {big && <ReadAloud text={`${promptText}. ${pickByAge(ageMode, JOURNAL_INTRO)}`} label="Read this prompt aloud" />}
+          </div>
+          <p className="mt-1 text-lg font-bold">{promptText}</p>
+          <p className="mt-2 text-sm text-muted">{pickByAge(ageMode, JOURNAL_INTRO)}</p>
+          <Button variant="secondary" className={`mt-3 ${buttonTap ?? ""}`} onClick={() => savePromptIdx(promptPos + 1)}>
+            🔄 {pickByAge(ageMode, { kid: "Try a different question", adult: "Another prompt" })}
+          </Button>
+        </section>
+
         <p className="mb-4 rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">
           🔒 {pickByAge(ageMode, { kid: "Saved only on this device.", adult: "Saved only on this device." })}
         </p>
@@ -123,8 +151,9 @@ export default function JournalPage() {
           <Field
             id="happened"
             label={promptLabels.happened}
+            hint={big ? KID_WRITE_OPTIONS : undefined}
             ageMode={ageMode}
-            readText={promptLabels.happened}
+            readText={`${promptLabels.happened}. ${KID_WRITE_OPTIONS}`}
           >
             <textarea
               id="happened"
@@ -137,16 +166,43 @@ export default function JournalPage() {
           </Field>
 
           <Field id="feeling-text" label={promptLabels.feeling} ageMode={ageMode} readText={promptLabels.feeling}>
-            <ChipGroups
-              groups={FEELING_GROUPS.map((g) => ({
-                id: g.id,
-                label: pickByAge(ageMode, { kid: g.kidLabel, adult: g.label }),
-                color: g.color,
-                items: g.feelings.map((f) => ({ id: f.id, label: pickByAge(ageMode, { kid: f.kidWord, adult: f.word }), emoji: f.emoji })),
-              }))}
-              selected={feelingIds}
-              onToggle={(id) => toggle(feelingIds, id, setFeelingIds)}
-            />
+            {big ? (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={promptLabels.feeling}>
+                {KID_FACE_IDS.map((id) => {
+                  const f = feelingById(id);
+                  if (!f) return null;
+                  const on = feelingIds.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggle(feelingIds, id, setFeelingIds)}
+                      className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 text-sm font-semibold transition ${
+                        on ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"
+                      }`}
+                    >
+                      <span aria-hidden className="text-3xl leading-none">
+                        {on ? "✓" : f.emoji}
+                      </span>
+                      {pickByAge(ageMode, { kid: f.kidWord, adult: f.word })}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <ChipGroups
+                big={false}
+                groups={FEELING_GROUPS.map((g) => ({
+                  id: g.id,
+                  label: pickByAge(ageMode, { kid: g.kidLabel, adult: g.label }),
+                  color: g.color,
+                  items: g.feelings.map((f) => ({ id: f.id, label: pickByAge(ageMode, { kid: f.kidWord, adult: f.word }), emoji: f.emoji })),
+                }))}
+                selected={feelingIds}
+                onToggle={(id) => toggle(feelingIds, id, setFeelingIds)}
+              />
+            )}
             <input
               id="feeling-text"
               type="text"
@@ -159,6 +215,7 @@ export default function JournalPage() {
 
           <Field id="need-text" label={promptLabels.need} ageMode={ageMode} readText={promptLabels.need}>
             <ChipGroups
+              big={big}
               groups={NEED_GROUPS.map((g) => ({
                 id: g.id,
                 label: pickByAge(ageMode, { kid: g.kidLabel, adult: g.label }),
@@ -189,13 +246,10 @@ export default function JournalPage() {
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button onClick={save}>{pickByAge(ageMode, { kid: "Save my page", adult: "Save entry" })}</Button>
-          {savedNote && (
-            <span role="status" className="text-sm font-semibold text-good">
-              {pickByAge(ageMode, { kid: "Saved!", adult: "Saved to this device." })}
-            </span>
-          )}
+        <div className="mt-6">
+          <Button onClick={save} className={buttonTap}>
+            {pickByAge(ageMode, { kid: "Save my page", adult: "Save entry" })}
+          </Button>
         </div>
       </Card>
 
@@ -239,6 +293,16 @@ export default function JournalPage() {
           ))}
         </ul>
       )}
+
+      <Celebration
+        show={celebrate}
+        title={pickByAge(ageMode, { kid: "Page saved!", adult: "Entry saved" })}
+        message={pickByAge(ageMode, {
+          kid: "Thanks for writing it down. Hard days count here too.",
+          adult: "Saved on this device. You can read it again any time.",
+        })}
+        onClose={closeCelebrate}
+      />
     </Page>
   );
 }
@@ -249,12 +313,14 @@ const inputClass =
 function Field({
   id,
   label,
+  hint,
   children,
   ageMode,
   readText,
 }: {
   id: string;
   label: string;
+  hint?: string;
   children: ReactNode;
   ageMode: AgeMode;
   readText: string;
@@ -267,6 +333,7 @@ function Field({
         </label>
         {ageMode === "kid" && <ReadAloud text={readText} label="Read this question aloud" />}
       </div>
+      {hint && <p className="mb-2 text-sm text-muted">{hint}</p>}
       {children}
     </div>
   );
@@ -292,12 +359,15 @@ function ChipGroups({
   groups,
   selected,
   onToggle,
+  big,
 }: {
   groups: ChipGroup[];
   selected: string[];
   onToggle: (id: string) => void;
+  big: boolean;
 }) {
   const uid = useId();
+  const size = big ? "min-h-12" : "min-h-11";
   return (
     <div className="space-y-3" role="group" aria-labelledby={`${uid}-hint`}>
       <p id={`${uid}-hint`} className="sr-only">
@@ -316,7 +386,7 @@ function ChipGroups({
                   aria-pressed={on}
                   onClick={() => onToggle(item.id)}
                   style={g.color ? { borderColor: g.color } : undefined}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition ${
+                  className={`inline-flex ${size} items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition ${
                     on ? "bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"
                   }`}
                 >

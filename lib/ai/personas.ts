@@ -1,11 +1,22 @@
 /** Role-play characters for the AI practice partner. Safe to import in the browser. */
+
+/** Which of the four NVC parts a checklist item checks. Matches the coaching object keys. */
+export type ChecklistPart = "observation" | "feeling" | "need" | "request";
+
+export type ChecklistItem = {
+  text: string; // short, observable: what the learner did
+  part: ChecklistPart;
+};
+
 export type Persona = {
   id: string;
   name: string;
   emoji: string;
   relationship: string;
   situation: string; // shown to the learner before they start
-  goal: string; // what the learner is practicing
+  goal: string; // what the learner is practicing (one sentence)
+  successChecklist: ChecklistItem[]; // 3-4 observable items shown before the chat and checked in the summary
+  turnLimit: number; // learner replies allowed before the scene wraps up
   openingLine: string; // the character's first line
   difficulty: "gentle" | "realistic";
   ages: ("teen" | "adult")[];
@@ -23,6 +34,13 @@ export const PERSONAS: Persona[] = [
     relationship: "Roommate",
     situation: "Sam has left dirty dishes in the sink for three days. You want to bring it up without starting a fight.",
     goal: "Practice honest expression: observation, feeling, need, request.",
+    successChecklist: [
+      { text: "Described what happened without a label", part: "observation" },
+      { text: "Named a feeling, not a thought about Sam", part: "feeling" },
+      { text: "Said what you need, like a usable kitchen", part: "need" },
+      { text: "Asked for one specific, doable thing", part: "request" },
+    ],
+    turnLimit: 8,
     openingLine: "Hey, what's up? You said you wanted to talk?",
     difficulty: "gentle",
     ages: ["teen", "adult"],
@@ -41,6 +59,13 @@ export const PERSONAS: Persona[] = [
     relationship: "Coworker",
     situation: "In the last two team meetings, Jordan started talking while you were mid-sentence. You want to address it one-on-one.",
     goal: "Stay with observations (not judgments) when the other person gets defensive.",
+    successChecklist: [
+      { text: "Described the interruptions without “always” or “rude”", part: "observation" },
+      { text: "Named how it felt in the meeting", part: "feeling" },
+      { text: "Said what you need, like being heard all the way through", part: "need" },
+      { text: "Agreed on one concrete signal or next step", part: "request" },
+    ],
+    turnLimit: 8,
     openingLine: "You wanted a minute? I've only got about five before my next call.",
     difficulty: "realistic",
     ages: ["adult"],

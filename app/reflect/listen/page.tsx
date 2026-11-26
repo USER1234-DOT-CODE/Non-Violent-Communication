@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button, Card, Feedback, Page, PageHeader, Pill } from "@/components/ui";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Celebration } from "@/components/celebrate";
+import { Button, Card, Feedback, Page, PageHeader, Pill, ReadAloud } from "@/components/ui";
 import { canSpeak, stopSpeaking } from "@/lib/speech";
 import { pickByAge, useAgeMode, type AgeMode } from "@/lib/age-mode";
 import { markComplete, useProgress } from "@/lib/progress";
@@ -40,7 +41,7 @@ export default function ListenPage() {
               type="button"
               aria-pressed={on}
               onClick={() => setSelectedId(s.id)}
-              className={`flex min-h-11 items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
+              className={`flex ${ageMode === "kid" ? "min-h-12" : "min-h-11"} items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
                 on ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"
               }`}
             >
@@ -75,6 +76,9 @@ function SessionPlayer({ session, ageMode }: { session: ListenSession; ageMode: 
   const [finished, setFinished] = useState(false);
   const [runId, setRunId] = useState(0); // bumps on restart so speech starts again even at part 1
   const [manualDone, setManualDone] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
+  const closeCelebrate = useCallback(() => setCelebrating(false), []);
+  const buttonTap = ageMode === "kid" ? "min-h-12!" : undefined;
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -93,6 +97,7 @@ function SessionPlayer({ session, ageMode }: { session: ListenSession; ageMode: 
       if (index >= lastIndex) {
         setPlaying(false);
         setFinished(true);
+        setCelebrating(true);
         markComplete(`reflect/listen/${session.id}`);
         return;
       }
@@ -152,6 +157,12 @@ function SessionPlayer({ session, ageMode }: { session: ListenSession; ageMode: 
     <div className="space-y-5">
       {supported ? (
         <Card>
+          {ageMode === "kid" && (
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="font-semibold">Press Play to listen. Each part is read aloud.</p>
+              <ReadAloud text="Press Play to listen. Each part is read aloud." label="Read this aloud" />
+            </div>
+          )}
           <p className="text-sm font-semibold text-muted" aria-live="polite">
             {pickByAge(ageMode, {
               kid: `Part ${index + 1} of ${segments.length}`,
@@ -159,13 +170,13 @@ function SessionPlayer({ session, ageMode }: { session: ListenSession; ageMode: 
             })}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={togglePlay} aria-label={playing ? labels.pause : labels.play}>
+            <Button onClick={togglePlay} aria-label={playing ? labels.pause : labels.play} className={buttonTap}>
               {playing ? `⏸ ${labels.pause}` : `▶️ ${labels.play}`}
             </Button>
-            <Button variant="secondary" onClick={next} disabled={index >= lastIndex}>
+            <Button variant="secondary" onClick={next} disabled={index >= lastIndex} className={buttonTap}>
               ⏭ {labels.next}
             </Button>
-            <Button variant="ghost" onClick={restart}>
+            <Button variant="ghost" onClick={restart} className={buttonTap}>
               ↺ {labels.restart}
             </Button>
           </div>
@@ -191,9 +202,11 @@ function SessionPlayer({ session, ageMode }: { session: ListenSession; ageMode: 
               variant="secondary"
               onClick={() => {
                 setManualDone(true);
+                setCelebrating(true);
                 markComplete(`reflect/listen/${session.id}`);
               }}
               disabled={manualDone}
+              className={buttonTap}
             >
               ✅ {manualDone ? pickByAge(ageMode, { kid: "Finished!", adult: "Marked as finished" }) : pickByAge(ageMode, { kid: "I finished reading", adult: "Mark as finished" })}
             </Button>
@@ -219,6 +232,12 @@ function SessionPlayer({ session, ageMode }: { session: ListenSession; ageMode: 
           );
         })}
       </ol>
+
+      <Celebration
+        show={celebrating}
+        title={pickByAge(ageMode, { kid: "All done. Nice job listening!", adult: "Session complete" })}
+        onClose={closeCelebrate}
+      />
     </div>
   );
 }

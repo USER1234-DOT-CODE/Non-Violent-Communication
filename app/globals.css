@@ -143,3 +143,7 @@ html[data-motion="reduce"] *::after {
   100% { transform: scale(1); opacity: 1; }
 }
 .nvc-pop { animation: nvc-pop-in 0.25s ease-out; }
+
+/* Kid mode: speaker buttons grow to 48px (finger-sized targets for young children). */
+html[data-age="kid"] .nvc-readaloud { width: 3rem; height: 3rem; font-size: 1.25rem; }
+html[data-age="kid"] .nvc-btn { min-height: 3rem; }

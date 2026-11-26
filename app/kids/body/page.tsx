@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Celebration } from "@/components/celebrate";
 import { Card, Page, PageHeader, Steps } from "@/components/ui";
 import { markComplete } from "@/lib/progress";
+import { useSettings } from "@/lib/settings";
 import { speak, stopSpeaking } from "@/lib/speech";
 import {
   BODY_QUESTION,
@@ -61,22 +62,23 @@ export default function BodyCheckIn() {
   const [spots, setSpots] = useState<BodyPartId[]>([]);
   const [weatherId, setWeatherId] = useState<string | null>(null);
   const [breathIndex, setBreathIndex] = useState(0);
+  const { settings } = useSettings();
 
   const weather = WEATHER.find((w) => w.id === weatherId);
   const phase = BREATH_PHASES[breathIndex] ?? BREATH_PHASES[0];
 
-  // Pip's words for this screen. This is both shown and read aloud.
+  // Pip's words for this screen. Shown in the bubble, and read aloud when autoRead is on.
   let prompt = BODY_QUESTION;
   if (step === "weather") prompt = weather ? `${weather.line} Thanks for telling me.` : WEATHER_QUESTION;
   if (step === "breathe-intro") prompt = BREATH_INTRO;
   if (step === "breathe") prompt = phase.say;
   if (step === "end") prompt = KIND_ENDING;
 
-  // Auto-read each new screen. Reading stops when the screen changes or the page closes.
+  // Read the main instruction when a screen opens. Reading stops when the screen changes or the page closes.
   useEffect(() => {
-    speak(prompt);
+    if (settings.autoRead) speak(prompt);
     return () => stopSpeaking();
-  }, [prompt]);
+  }, [prompt, settings.autoRead]);
 
   // Balloon breaths: move to the next phase after a fixed time.
   useEffect(() => {
@@ -100,12 +102,12 @@ export default function BodyCheckIn() {
     setSpots((cur) => (cur.includes(id) ? cur.filter((s) => s !== id) : [...cur, id]));
   }
 
-  function startOver() {
+  const startOver = useCallback(() => {
     setSpots([]);
     setWeatherId(null);
     setBreathIndex(0);
     setStep("spots");
-  }
+  }, []);
 
   const isGrown = step === "breathe" ? phase.grow : false;
   const breathNumber = Math.floor(breathIndex / 2) + 1;
@@ -227,28 +229,14 @@ export default function BodyCheckIn() {
         </Card>
       )}
 
-      {step === "end" && (
-        <Card className="mt-5 text-center">
-          <p aria-hidden className="text-6xl">
-            🌈💛
-          </p>
-          <div className="mt-6 flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={startOver}
-              className="flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl bg-primary px-4 text-2xl font-extrabold text-primary-ink transition active:scale-95"
-            >
-              <span aria-hidden>🔁</span> Check in again
-            </button>
-            <Link
-              href="/kids"
-              className="flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl border-2 border-line bg-surface px-4 text-2xl font-extrabold text-ink transition active:scale-95"
-            >
-              <span aria-hidden>🏠</span> Kids corner
-            </Link>
-          </div>
-        </Card>
-      )}
+      <Celebration
+        show={step === "end"}
+        title="You checked in!"
+        emoji="🌈"
+        onClose={startOver}
+        nextHref="/kids"
+        nextLabel="Kids corner"
+      />
     </Page>
   );
 }

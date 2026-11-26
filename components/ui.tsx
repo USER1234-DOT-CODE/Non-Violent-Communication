@@ -50,7 +50,7 @@ export function Button({
   return (
     <button
       {...props}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${btnStyles[variant]} ${className}`}
+      className={`nvc-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${btnStyles[variant]} ${className}`}
     />
   );
 }
@@ -109,7 +109,7 @@ export function ReadAloud({ text, label = "Read aloud" }: { text: string; label?
       onClick={() => canSpeak() && speak(text)}
       aria-label={label}
       title={label}
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-lg hover:opacity-80"
+      className="nvc-readaloud inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-lg hover:opacity-80"
     >
       🔊
     </button>

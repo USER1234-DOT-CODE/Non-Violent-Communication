@@ -1,4 +1,5 @@
 import type { AgeMode } from "./age-mode";
+import { readJSON } from "./local-store";
 
 /**
  * The learning path: one suggested order through the whole app, grouped into units.
@@ -115,9 +116,16 @@ export function unitsFor(ageMode: AgeMode) {
 }
 
 /** First step in path order that isn't done yet, or null when everything is finished. */
+/** A real-life mission with a saved "When…, I will…" plan is in progress: it finishes on a later day. */
+function missionPlanned(step: PathStep): boolean {
+  if (step.kind !== "mission" || typeof window === "undefined") return false;
+  const plans = readJSON<Record<string, unknown>>("nvc.mission-plans", {});
+  return Boolean(plans[step.activityId.replace("reflect/missions/", "")]);
+}
+
 export function nextStep(ageMode: AgeMode, isDone: (id: string) => boolean): { unit: PathUnit; step: PathStep } | null {
   for (const unit of unitsFor(ageMode)) {
-    const step = unit.steps.find((s) => !isDone(s.activityId));
+    const step = unit.steps.find((s) => !isDone(s.activityId) && !missionPlanned(s));
     if (step) return { unit, step };
   }
   return null;

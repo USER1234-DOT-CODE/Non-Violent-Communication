@@ -46,16 +46,21 @@ export function Celebration({
 }) {
   const { ageMode } = useAgeMode();
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Keep the latest onClose without re-running the effect (callers often pass inline arrows).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   const reduced = typeof window !== "undefined" && prefersReducedMotion();
 
   useEffect(() => {
     if (!show) return;
     playChime();
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [show, onClose]);
+  }, [show]);
 
   if (!show) return null;
   const heading = title ?? pickByAge(ageMode, { kid: "Hooray!", adult: "Nicely done" });
@@ -83,11 +88,11 @@ export function Celebration({
         </p>
         <div className="mt-5 flex flex-col gap-2">
           {nextHref && (
-            <a href={nextHref} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 py-2 font-bold text-primary-ink hover:opacity-90">
+            <a href={nextHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 py-2 font-bold text-primary-ink hover:opacity-90">
               {nextLabel ?? pickByAge(ageMode, { kid: "What's next?", adult: "Next step" })}
             </a>
           )}
-          <Button ref={closeRef} variant={nextHref ? "secondary" : "primary"} onClick={onClose}>
+          <Button ref={closeRef} variant={nextHref ? "secondary" : "primary"} onClick={onClose} className="min-h-12">
             {pickByAge(ageMode, { kid: "Yay! Close", adult: "Close" })}
           </Button>
         </div>

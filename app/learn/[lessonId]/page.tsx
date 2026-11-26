@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Celebration } from "@/components/celebrate";
 import { Card, Feedback, Page, PageHeader, ReadAloud, Steps } from "@/components/ui";
 import { pickByAge, useAgeMode, type AgeMode } from "@/lib/age-mode";
 import { useProgress } from "@/lib/progress";
@@ -21,6 +22,8 @@ const bigButton =
   "inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-primary px-5 py-4 text-lg font-bold text-primary-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 const bigLink =
   "inline-flex min-h-14 w-full items-center justify-center rounded-2xl border border-line bg-surface px-5 py-4 text-lg font-bold text-ink transition hover:bg-surface-2";
+const answerButton =
+  "min-h-14 w-full rounded-2xl border-2 px-4 py-4 text-left text-lg font-semibold transition disabled:cursor-default";
 
 export default function LessonPage() {
   const params = useParams();
@@ -48,6 +51,7 @@ export default function LessonPage() {
 function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { ageMode } = useAgeMode();
   const { markComplete } = useProgress();
+  const router = useRouter();
   const [step, setStep] = useState(STEP_NOTICE);
   const [cardIdx, setCardIdx] = useState(0);
   const [checkIdx, setCheckIdx] = useState(0);
@@ -59,6 +63,9 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   useEffect(() => {
     if (isDone) markComplete(activityId);
   }, [isDone, activityId, markComplete]);
+
+  // Stable reference: Celebration re-runs its effect (and chime) when this changes.
+  const leaveCelebration = useCallback(() => router.push("/learn"), [router]);
 
   const t = (text: Bilingual) => pickByAge(ageMode, text);
   const title = lesson.title;
@@ -72,6 +79,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
       {step === STEP_UNDERSTAND && (
         <UnderstandStep
+          key={cardIdx}
           lesson={lesson}
           ageMode={ageMode}
           cardIdx={cardIdx}
@@ -117,7 +125,19 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
         </Card>
       )}
 
-      {step === STEP_DONE && <DoneStep lesson={lesson} ageMode={ageMode} />}
+      {step === STEP_DONE && (
+        <Celebration
+          show
+          onClose={leaveCelebration}
+          title={pickByAge(ageMode, { kid: "You did it!", adult: "Lesson complete" })}
+          message={pickByAge(ageMode, {
+            kid: `You finished ${lesson.title}. Great noticing!`,
+            adult: `You finished ${lesson.title}. Your progress is saved on this device.`,
+          })}
+          nextHref="/path"
+          nextLabel="Back to my path"
+        />
+      )}
     </Page>
   );
 }
@@ -161,6 +181,10 @@ function NoticeStep({ lesson, ageMode, onNext }: { lesson: Lesson; ageMode: AgeM
   );
 }
 
+/**
+ * One teach card. If the card has a warmup, the explanation stays hidden until the
+ * learner taps an answer (retrieval first). Remounted per card via `key` in LessonPlayer.
+ */
 function UnderstandStep({
   lesson,
   ageMode,
@@ -175,26 +199,68 @@ function UnderstandStep({
   const card = lesson.cards[cardIdx];
   const t = (text: Bilingual) => pickByAge(ageMode, text);
   const isLast = cardIdx === lesson.cards.length - 1;
+  const [warmPick, setWarmPick] = useState<number | null>(null);
+  const revealed = !card.warmup || warmPick !== null;
 
   return (
     <>
-      <Card>
-        <p className="text-sm font-bold text-muted">
-          Idea {cardIdx + 1} / {lesson.cards.length}
-        </p>
-        <div className="mt-1 flex items-start justify-between gap-3">
-          <h2 className="text-xl font-extrabold">{t(card.title)}</h2>
-          <ReadAloud text={`${t(card.title)}. ${t(card.body)}`} label="Read this card aloud" />
-        </div>
-        <p className="mt-3 text-lg leading-relaxed">{t(card.body)}</p>
-        {card.showFauxFeelings && <FauxFeelingList ageMode={ageMode} />}
-        {card.showFeelingGroups && <FeelingChips ageMode={ageMode} />}
-      </Card>
-      <button type="button" className={`${bigButton} mt-6`} onClick={onNext}>
-        {isLast
-          ? pickByAge(ageMode, { kid: "Now let's practice", adult: "Go to practice" })
-          : pickByAge(ageMode, { kid: "Next", adult: "Next idea" })}
-      </button>
+      {card.warmup && (
+        <Card>
+          <p className="text-sm font-bold text-muted">What do you think?</p>
+          <div className="mt-1 flex items-start justify-between gap-3">
+            <h2 className="text-xl font-extrabold">{t(card.warmup.question)}</h2>
+            <ReadAloud text={t(card.warmup.question)} label="Read the question aloud" />
+          </div>
+          <ul className="mt-4 grid gap-3">
+            {card.warmup.options.map((option, i) => {
+              const isPicked = warmPick === i;
+              return (
+                <li key={i}>
+                  <button
+                    type="button"
+                    aria-pressed={isPicked}
+                    disabled={warmPick !== null}
+                    onClick={() => setWarmPick(i)}
+                    className={`${answerButton} ${isPicked ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"}`}
+                  >
+                    {t(option)}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {warmPick !== null && (
+            <p role="status" className="mt-4 text-muted">
+              {pickByAge(ageMode, {
+                kid: "Thanks for thinking! Here's the idea.",
+                adult: "Thanks. Here's one way to see it.",
+              })}
+            </p>
+          )}
+        </Card>
+      )}
+
+      {revealed && (
+        <>
+          <Card>
+            <p className="text-sm font-bold text-muted">
+              Idea {cardIdx + 1} / {lesson.cards.length}
+            </p>
+            <div className="mt-1 flex items-start justify-between gap-3">
+              <h2 className="text-xl font-extrabold">{t(card.title)}</h2>
+              <ReadAloud text={`${t(card.title)}. ${t(card.body)}`} label="Read this card aloud" />
+            </div>
+            <p className="mt-3 text-lg leading-relaxed">{t(card.body)}</p>
+            {card.showFauxFeelings && <FauxFeelingList ageMode={ageMode} />}
+            {card.showFeelingGroups && <FeelingChips ageMode={ageMode} />}
+          </Card>
+          <button type="button" className={`${bigButton} mt-6`} onClick={onNext}>
+            {isLast
+              ? pickByAge(ageMode, { kid: "Now let's practice", adult: "Go to practice" })
+              : pickByAge(ageMode, { kid: "Next", adult: "Next idea" })}
+          </button>
+        </>
+      )}
     </>
   );
 }
@@ -245,7 +311,7 @@ function PracticeStep({
                   aria-pressed={isPicked}
                   disabled={Boolean(chosen?.correct)}
                   onClick={() => onPick(i)}
-                  className={`min-h-14 w-full rounded-2xl border-2 px-4 py-4 text-left text-lg font-semibold transition disabled:cursor-default ${stateClass}`}
+                  className={`${answerButton} ${stateClass}`}
                 >
                   {choice.text}
                 </button>
@@ -273,36 +339,6 @@ function PracticeStep({
           {isLast ? pickByAge(ageMode, { kid: "Go on a mission", adult: "Go to apply" }) : pickByAge(ageMode, { kid: "Next question", adult: "Next check" })}
         </button>
       )}
-    </>
-  );
-}
-
-function DoneStep({ lesson, ageMode }: { lesson: Lesson; ageMode: AgeMode }) {
-  return (
-    <>
-      <Card className="text-center">
-        <div aria-hidden className="text-6xl">
-          🎉
-        </div>
-        <h2 className="mt-2 text-2xl font-extrabold">{pickByAge(ageMode, { kid: "You did it!", adult: "Lesson complete" })}</h2>
-        <p className="mt-2 text-lg text-muted">
-          {pickByAge(ageMode, {
-            kid: `You finished ${lesson.title}. Great noticing!`,
-            adult: `You finished ${lesson.title}. Your progress is saved on this device.`,
-          })}
-        </p>
-        <p role="status" className="mt-3 text-sm font-bold text-good">
-          ✓ {pickByAge(ageMode, { kid: "Saved", adult: "Progress saved" })}
-        </p>
-      </Card>
-      <div className="mt-6 grid gap-3">
-        <Link href="/games" className={bigButton}>
-          {pickByAge(ageMode, { kid: "Play a game", adult: "Play a game" })}
-        </Link>
-        <Link href="/learn" className={bigLink}>
-          {pickByAge(ageMode, { kid: "Back to lessons", adult: "Back to Learn" })}
-        </Link>
-      </div>
     </>
   );
 }

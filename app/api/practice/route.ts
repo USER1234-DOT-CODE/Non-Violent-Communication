@@ -1,3 +1,4 @@
+import { RATE_LIMIT_MESSAGE, rateLimited } from "@/lib/ai/rate-limit";
 import { aiEnabled, ageGuidance, COACH_PRINCIPLES, friendlyError, structuredCall } from "@/lib/ai/claude";
 import { demoCoach } from "@/lib/ai/demo";
 import { personaById } from "@/lib/ai/personas";
@@ -16,6 +17,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ ok: false, error: "Invalid request." } satisfies ApiResult<never>, { status: 400 });
 
   const { personaId, ageMode, history } = parsed.data;
+  if (aiEnabled() && rateLimited(request)) {
+    return Response.json({ ok: false, error: RATE_LIMIT_MESSAGE } satisfies ApiResult<never>, { status: 429 });
+  }
   const persona = personaById(personaId);
   if (!persona) return Response.json({ ok: false, error: "Unknown character." } satisfies ApiResult<never>, { status: 404 });
   if (ageMode === "kid") {

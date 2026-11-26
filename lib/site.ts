@@ -26,5 +26,6 @@ export const SECTIONS: Section[] = [
   { href: "/reference", title: "Feelings & needs", kidTitle: "Feelings & needs", emoji: "📚", description: "Look up words, decode tricky feelings.", group: "help", kidSafe: true },
   { href: "/tools", title: "In-the-moment tools", kidTitle: "Help me now", emoji: "🧰", description: "“I'm upset right now” and “Help me say it”.", group: "help", kidSafe: true },
   { href: "/grownups", title: "Parents & teachers", kidTitle: "For grown-ups", emoji: "🍎", description: "Lesson plans, family activities, licensing.", group: "more", kidSafe: false },
+  { href: "/feedback", title: "Share feedback", kidTitle: "Feedback", emoji: "🧪", description: "Tell us what worked and what didn't.", group: "more", kidSafe: false },
   { href: "/about", title: "Privacy & about", kidTitle: "About", emoji: "🔐", description: "What's stored, how the AI works, and credits.", group: "more", kidSafe: false },
 ];

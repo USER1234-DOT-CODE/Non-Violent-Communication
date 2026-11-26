@@ -1,3 +1,4 @@
+import { RATE_LIMIT_MESSAGE, rateLimited } from "@/lib/ai/rate-limit";
 import { aiEnabled, ageGuidance, COACH_PRINCIPLES, friendlyError, structuredCall } from "@/lib/ai/claude";
 import { demoCoach } from "@/lib/ai/demo";
 import { SAFETY_NOTICE, screenForCrisis } from "@/lib/ai/safety";
@@ -15,6 +16,9 @@ export async function POST(request: Request) {
   const parsed = FeedbackRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ ok: false, error: "Invalid request." } satisfies ApiResult<never>, { status: 400 });
   const { prompt, attempt, ageMode } = parsed.data;
+  if (aiEnabled() && rateLimited(request)) {
+    return Response.json({ ok: false, error: RATE_LIMIT_MESSAGE } satisfies ApiResult<never>, { status: 429 });
+  }
 
   if (screenForCrisis(attempt)) return Response.json({ ok: false, error: "safety", safety: SAFETY_NOTICE } satisfies ApiResult<never>);
 

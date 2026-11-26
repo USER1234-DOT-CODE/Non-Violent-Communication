@@ -5,6 +5,7 @@ import "./globals.css";
 import { AgeModeProvider } from "@/lib/age-mode";
 import { BottomNav, DesktopNav, TopBar } from "@/components/nav";
 import { ServiceWorkerRegister } from "@/components/sw-register";
+import { TesterBanner } from "@/components/tester-banner";
 import { SettingsApplier } from "@/lib/settings";
 import { APP_NAME, APP_TAGLINE } from "@/lib/site";
 
@@ -14,6 +15,8 @@ export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_TAGLINE,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  // Test version: keep it out of search results.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -32,6 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TopBar />
           <Suspense fallback={null}>
             <DesktopNav />
+          </Suspense>
+          <Suspense fallback={null}>
+            <TesterBanner />
           </Suspense>
           {/* Pages read the URL (useParams/usePathname), which Next 16 streams in after the static shell. */}
           <Suspense fallback={<div className="p-6 text-center text-muted">Loading…</div>}>

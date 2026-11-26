@@ -20,7 +20,7 @@
  *  - Nothing else is needed. The browser notices the changed file and updates.
  */
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = `heartwise-offline-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
 

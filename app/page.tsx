@@ -99,7 +99,9 @@ export default function Today() {
     },
   ];
   for (const item of extras) {
-    if (item.minutes <= budget) {
+    // Don't list the same activity twice when the next path step already is it.
+    const sameAsNext = next && next.step.href === item.href;
+    if (!sameAsNext && item.minutes <= budget) {
       plan.push(item);
       budget -= item.minutes;
     }

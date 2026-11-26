@@ -70,6 +70,23 @@ The default model is `claude-opus-5-5`. To lower costs, set `NVC_MODEL=claude-ha
 - The AI practice partner is off for kid mode, and conversations aren't saved.
 - Before any AI call, messages are screened for signs of crisis or abuse, and the AI flags them as a second check. If either trips, role-play stops and support resources appear.
 
-## Putting it online
+## Putting it online for testers
 
-The easiest host is Vercel (made by the creators of Next.js). Import this GitHub repo at vercel.com, add `ANTHROPIC_API_KEY` under Project → Settings → Environment Variables, and deploy.
+The site is hosted on Vercel (made by the creators of Next.js).
+
+**Publish an update** (after changing anything), from this folder:
+
+```
+npx vercel deploy --prod
+```
+
+**Settings for the test version** (Vercel → your project → Settings → Environment Variables, then redeploy):
+
+| Name | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | Turns on the real AI coach. Without it, the site uses the free offline demo coach. **Set a monthly spend limit in your Anthropic console first**, because anyone with the link can use it. |
+| `NVC_MODEL` | Optional. `claude-haiku-5-5` is much cheaper than the default `claude-opus-5-5`. |
+| `AI_REQUESTS_PER_10_MIN` | Optional. AI requests allowed per visitor every 10 minutes (default 40). |
+| `NEXT_PUBLIC_FEEDBACK_URL` | Optional. A link to your own feedback form (for example a Google Form). It shows up on the Feedback page. |
+
+**Built-in tester features:** a dismissible "Test version" strip, a `/feedback` page where testers can copy or share their answers with you, and search engines are asked not to list the site (`app/robots.ts`; remove that when you launch).

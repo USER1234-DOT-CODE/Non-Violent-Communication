@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { canSpeak, speak } from "@/lib/speech";
 
 /**
@@ -46,7 +46,7 @@ export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
+}: ComponentProps<"button"> & { variant?: BtnVariant }) {
   return (
     <button
       {...props}

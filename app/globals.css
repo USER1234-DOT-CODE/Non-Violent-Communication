@@ -78,3 +78,68 @@ html[data-age="kid"] body {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ---------- v2: comfort & accessibility settings (lib/settings.tsx sets these on <html>) ---------- */
+html[data-text="lg"] { font-size: 112.5%; }
+html[data-text="xl"] { font-size: 125%; }
+
+html[data-readable="on"] body {
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+  line-height: 1.75;
+}
+
+html[data-contrast="high"] {
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f1f1f1;
+  --ink: #000000;
+  --muted: #2b2b2b;
+  --line: #4a4a4a;
+  --primary: #0d5a4f;
+  --accent: #a8431a;
+  --warn: #8a2a14;
+  --good: #1d5c20;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-contrast="high"] {
+    --background: #000000;
+    --surface: #000000;
+    --surface-2: #161616;
+    --ink: #ffffff;
+    --muted: #e0e0e0;
+    --line: #bdbdbd;
+    --primary: #6fe3d0;
+    --accent: #ffb38c;
+    --warn: #ffab96;
+    --good: #9df0a1;
+  }
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Celebration animations (components/celebrate.tsx) */
+@keyframes nvc-fall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+}
+.nvc-confetti { top: 0; animation: nvc-fall 1.6s ease-in forwards; }
+@keyframes nvc-pop-in {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.nvc-pop { animation: nvc-pop-in 0.25s ease-out; }

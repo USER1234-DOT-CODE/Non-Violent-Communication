@@ -29,6 +29,7 @@ export const SAFETY_NOTICE: SafetyNotice = {
     { label: "US: Suicide & Crisis Lifeline", detail: "Call or text 988" },
     { label: "US: Domestic Violence Hotline", detail: "1-800-799-7233, or text START to 88788" },
     { label: "Kids & teens (US): Childhelp", detail: "1-800-422-4453" },
+    { label: "Being bullied or threatened", detail: "Tell a trusted adult: a parent, teacher, or school counselor." },
     { label: "Outside the US", detail: "Search “crisis line” plus your country, or tell a trusted adult." },
   ],
 };

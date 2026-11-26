@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { logPractice } from "./habits";
 import { readJSON, useStored, writeJSON } from "./local-store";
 
 /**
@@ -20,6 +21,7 @@ export function markComplete(activityId: string, score?: number) {
   const best = score === undefined ? prev : prev === undefined ? score : Math.max(prev, score);
   all[activityId] = { completedAt: new Date().toISOString(), score: best };
   writeJSON(KEY, all);
+  logPractice(10); // counts today toward the weekly rhythm
 }
 
 /** React hook: const { progress, isDone, markComplete } = useProgress(); */

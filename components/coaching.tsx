@@ -1,17 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import type { Coaching, SafetyNotice } from "@/lib/ai/schemas";
 import { COMPONENTS } from "@/lib/nvc-data";
 import { useAgeMode } from "@/lib/age-mode";
 
-/** Shows AI (or demo) coaching on the four parts. Used by drills and the practice partner. */
+/**
+ * Shows AI (or demo) coaching on the four parts. Used by drills and the practice partner.
+ * The example rewrite is hidden until the learner asks for it: research on AI tutors shows
+ * that handing over answers boosts practice scores but hurts real learning.
+ */
 export function CoachingPanel({ coaching, mode }: { coaching: Coaching; mode?: "ai" | "demo" }) {
   const { ageMode } = useAgeMode();
+  const [showExample, setShowExample] = useState(false);
   return (
     <div className="mt-3 rounded-2xl border border-line bg-surface-2 p-4 text-sm">
       <div className="mb-2 flex items-center justify-between">
         <p className="font-extrabold">Coach notes</p>
-        {mode === "demo" && <span className="text-xs text-muted">Demo coach (offline)</span>}
+        <span className="text-xs text-muted">{mode === "demo" ? "Demo coach (offline)" : "AI coach · can make mistakes"}</span>
       </div>
       <ul className="space-y-2">
         {COMPONENTS.map((c) => {
@@ -30,10 +36,20 @@ export function CoachingPanel({ coaching, mode }: { coaching: Coaching; mode?: "
         })}
       </ul>
       <p className="mt-3 text-good">🌟 {coaching.encouragement}</p>
-      <p className="mt-2">
-        <span className="font-bold">One way to say it: </span>
-        <em>“{coaching.suggestion}”</em>
-      </p>
+      {showExample ? (
+        <p className="mt-2" role="status">
+          <span className="font-bold">One way to say it: </span>
+          <em>“{coaching.suggestion}”</em>
+        </p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowExample(true)}
+          className="mt-2 min-h-11 rounded-xl px-2 font-bold text-primary hover:bg-primary-soft"
+        >
+          {ageMode === "kid" ? "Try again first, or peek at an idea 👀" : "Try once more yourself, or show one way to say it"}
+        </button>
+      )}
     </div>
   );
 }

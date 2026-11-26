@@ -3,7 +3,9 @@ import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import { AgeModeProvider } from "@/lib/age-mode";
-import { BottomNav, TopBar } from "@/components/nav";
+import { BottomNav, DesktopNav, TopBar } from "@/components/nav";
+import { ServiceWorkerRegister } from "@/components/sw-register";
+import { SettingsApplier } from "@/lib/settings";
 import { APP_NAME, APP_TAGLINE } from "@/lib/site";
 
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
@@ -25,7 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${nunito.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <AgeModeProvider>
+          <SettingsApplier />
+          <ServiceWorkerRegister />
           <TopBar />
+          <Suspense fallback={null}>
+            <DesktopNav />
+          </Suspense>
           {/* Pages read the URL (useParams/usePathname), which Next 16 streams in after the static shell. */}
           <Suspense fallback={<div className="p-6 text-center text-muted">Loading…</div>}>
             <main className="flex-1">{children}</main>
